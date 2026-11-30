@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <title>Abrir solo en Año Nuevo</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; display: grid; place-items: center;
+      padding: 24px; color: #f8fafc;
+      font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+      background: radial-gradient(ellipse at top, #263b63 0%, #111827 48%, #080d18 100%);
+    }
+    main {
+      width: min(100%, 560px); text-align: center; padding: 42px 28px;
+      border: 1px solid rgba(255,255,255,.14); border-radius: 26px;
+      background: rgba(15,23,42,.88); box-shadow: 0 24px 80px rgba(0,0,0,.38);
+    }
+    .symbol { font-size: 48px; margin-bottom: 14px; }
+    h1 { font-size: clamp(2rem, 7vw, 3.1rem); line-height: 1.08; margin: 0 0 16px; }
+    p { color: #cbd5e1; line-height: 1.65; font-size: 1.05rem; }
+    .date { margin: 24px 0 16px; font-weight: 700; letter-spacing: .12em; color: #fcd34d; }
+    button {
+      margin-top: 20px; padding: 14px 34px; border: 0; border-radius: 999px;
+      color: #111827; background: #fcd34d; font-size: 1.05rem; font-weight: 800;
+      cursor: pointer; box-shadow: 0 8px 24px rgba(252,211,77,.18);
+    }
+    button:disabled { opacity: .65; cursor: wait; }
+    .hint { color: #94a3b8; font-size: .88rem; }
+    .message { font-size: clamp(1.5rem, 5vw, 2.1rem); font-weight: 750; color: #fff; line-height: 1.3; }
+    .hidden { display: none; }
+    .signature { margin-top: 34px; color: #94a3b8; font-size: .85rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <section id="locked">
+      <div class="symbol" aria-hidden="true">🔒</div>
+      <h1>Está bloqueado</h1>
+      <p>Confío en que no lo abrirás hasta Año Nuevo. 🥺</p>
+      <div class="date">01 DE ENERO DE 2027</div>
+      <button id="openButton" type="button">Abrir</button>
+      <p class="hint">El botón solo abrirá el mensaje cuando llegue Año Nuevo.</p>
+    </section>
+
+    <section id="unlocked" class="hidden">
+      <div class="symbol" aria-hidden="true">✨</div>
+      <h1>¡Feliz Año Nuevo!</h1>
+      <p class="message">¿Qué día puedes salir?</p>
+      <p>Necesito hablar seriamente contigo.</p>
+      <p class="hint">Hay algo que quiero decirte en persona.</p>
+    </section>
+
+    <div class="signature">Hecho por sebdot</div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+  <script>
+    // EmailJS: se usa una Public Key (no es la contraseña de tu correo).
+    const EMAILJS_PUBLIC_KEY = "jMiGXRQ-g6FuVkR4q";
+    const EMAILJS_SERVICE_ID = "service_sebdot";
+    const EMAILJS_TEMPLATE_ID = "template_1iydhmg";
+
+    const unlockAt = new Date("2027-01-01T00:00:00-05:00");
+
+    emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY });
+
+    function isNewYearOrLater() {
+      return Date.now() >= unlockAt.getTime();
+    }
+
+    function showMessage() {
+      document.getElementById("locked").classList.add("hidden");
+      document.getElementById("unlocked").classList.remove("hidden");
+    }
+
+    async function sendEarlyAttemptNotice() {
+      const button = document.getElementById("openButton");
+      button.disabled = true;
+      button.textContent = "Enviando aviso...";
+
+      try {
+        await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+          attempted_at: new Date().toLocaleString("es-PE", {
+            timeZone: "America/Lima"
+          }),
+          page_url: location.href
+        });
+        alert("Todavía está bloqueado 🥺");
+      } catch (error) {
+        console.error("No se pudo enviar el aviso por correo:", error);
+        alert("Todavía está bloqueado 🥺. No se pudo enviar el aviso; revisa la configuración de EmailJS.");
+      } finally {
+        button.disabled = false;
+        button.textContent = "Abrir";
+      }
+    }
+
+    document.getElementById("openButton").addEventListener("click", () => {
+      if (isNewYearOrLater()) {
+        showMessage();
+      } else {
+        sendEarlyAttemptNotice();
+      }
+    });
+  </script>
+</body>
+</html>
